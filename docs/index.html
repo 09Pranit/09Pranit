@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>Snake // Signal Lab 09</title>
+<style>
+:root{color-scheme:dark;--bg:#081210;--panel:#0b1916;--line:#294237;--mint:#8affb8;--pale:#ddecdf;--muted:#a5bcb0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#153229 0,transparent 48%),var(--bg);color:var(--pale);font:16px/1.55 system-ui,sans-serif}main{max-width:760px;margin:auto;padding:26px 18px 40px}a{color:var(--mint)}a:focus-visible,button:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.eyebrow,.hud,button,.keys{font:600 .85rem/1.4 ui-monospace,Consolas,monospace;letter-spacing:.05em}.eyebrow{color:var(--mint);margin:28px 0 3px}h1{font-size:clamp(2.6rem,9vw,4.4rem);letter-spacing:-.065em;line-height:1;margin:0}header p:last-child{color:var(--muted);margin:12px 0 22px}
+.shell{border:1px solid var(--line);border-radius:17px;background:var(--panel);padding:clamp(11px,3vw,20px)}.hud,.actions{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.hud{margin-bottom:12px;color:var(--muted)}strong{color:var(--mint);font-size:1rem}.status{margin:0;min-height:1.5em;color:var(--pale)}canvas{width:min(100%,440px);height:auto;aspect-ratio:1;display:block;margin:auto;background:#07100e;border:1px solid #314d40;border-radius:9px;touch-action:none}.actions{margin-top:14px}button{color:var(--pale);background:#162b23;border:1px solid #3a6350;border-radius:8px;min-height:44px;padding:8px 15px;cursor:pointer}button:hover{background:#214134}button.primary{background:var(--mint);color:#0a2016;border-color:var(--mint)}button:disabled{opacity:.48;cursor:default}.pad{display:grid;grid-template-columns:repeat(3,48px);justify-content:center;gap:6px;margin-top:14px}.pad button{padding:0;font-size:1.15rem;touch-action:manipulation}.up{grid-column:2}.left{grid-column:1}.keys{color:var(--muted);text-align:center;margin:16px 0 0}footer{color:var(--muted);margin-top:20px;font-size:.88rem}
+</style></head><body><main>
+<a href="https://github.com/09Pranit">← Back to GitHub</a>
+<header><p class="eyebrow">SIGNAL LAB 09 / ARCADE</p><h1>Snake</h1><p>Collect the amber pixels. Stay clear of the walls and your own trail.</p></header>
+<section class="shell" aria-label="Snake game">
+<div class="hud"><span>SCORE <strong id="score">00</strong></span><span>BEST <strong id="best">00</strong></span></div>
+<canvas id="board" width="440" height="440" role="img" aria-label="Snake game board. Mint segments are the snake; the amber square is food."></canvas>
+<div class="actions"><p id="status" class="status" role="status">Ready to play.</p><div><button id="start" class="primary" type="button">Start game</button> <button id="pause" type="button" disabled>Pause</button></div></div>
+<div class="pad" role="group" aria-label="Direction controls"><button class="up" data-dir="up" type="button" aria-label="Up">↑</button><button class="left" data-dir="left" type="button" aria-label="Left">←</button><button data-dir="down" type="button" aria-label="Down">↓</button><button data-dir="right" type="button" aria-label="Right">→</button></div>
+<p class="keys">Arrow keys / WASD · swipe or tap · Space to pause</p>
+</section><footer>Built for the Signal Lab 09 GitHub profile.</footer></main>
+<script>
+'use strict';
+const n=20, cell=22, board=document.querySelector('#board'), ctx=board.getContext('2d'), scoreEl=document.querySelector('#score'), bestEl=document.querySelector('#best'), statusEl=document.querySelector('#status'), startEl=document.querySelector('#start'), pauseEl=document.querySelector('#pause');
+const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+const keys={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
+let snake,food,dir,pending,score,state='ready',timer,best=0;
+try{best=Number(localStorage.getItem('signal-lab-09-snake-best'))||0}catch{}
+const fmt=v=>String(v).padStart(2,'0');
+const same=(a,b)=>a.x===b.x&&a.y===b.y;
+function spawn(){const empty=[];for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(!snake.some(p=>same(p,{x,y})))empty.push({x,y});return empty.length?empty[Math.floor(Math.random()*empty.length)]:null}
+function reset(){snake=[{x:9,y:10},{x:8,y:10},{x:7,y:10}];dir=dirs.right;pending=null;score=0;food=spawn()}
+function draw(){ctx.fillStyle='#07100e';ctx.fillRect(0,0,440,440);ctx.strokeStyle='#12251e';ctx.beginPath();for(let i=1;i<n;i++){const p=i*cell+.5;ctx.moveTo(p,0);ctx.lineTo(p,440);ctx.moveTo(0,p);ctx.lineTo(440,p)}ctx.stroke();
+if(food){ctx.fillStyle='#ffd27a';ctx.fillRect(food.x*cell+6,food.y*cell+6,10,10)}
+snake.forEach((p,i)=>{ctx.fillStyle=i===0?'#c7ffda':'#53d88f';ctx.fillRect(p.x*cell+2,p.y*cell+2,cell-4,cell-4)});
+scoreEl.textContent=fmt(score);bestEl.textContent=fmt(best)}
+function schedule(){clearTimeout(timer);if(state==='running')timer=setTimeout(tick,Math.max(65,145-score*6))}
+function finish(won){state='over';pauseEl.disabled=true;statusEl.textContent=(won?'Board cleared.':'Game over.')+' Score: '+score+'.';startEl.textContent='Play again';clearTimeout(timer)}
+function tick(){if(state!=='running')return;if(pending){dir=pending;pending=null}const head={x:snake[0].x+dir[0],y:snake[0].y+dir[1]};const eating=food&&same(head,food);const trail=eating?snake:snake.slice(0,-1);
+if(head.x<0||head.y<0||head.x>=n||head.y>=n||trail.some(p=>same(p,head))){finish(false);return}
+snake.unshift(head);if(eating){score++;if(score>best){best=score;try{localStorage.setItem('signal-lab-09-snake-best',String(best))}catch{}}food=spawn()}else snake.pop();
+draw();if(!food){finish(true);return}schedule()}
+function start(){reset();state='running';statusEl.textContent='Game in progress.';startEl.textContent='Restart';pauseEl.textContent='Pause';pauseEl.disabled=false;draw();schedule()}
+function pause(){if(state==='running'){state='paused';clearTimeout(timer);statusEl.textContent='Paused.';pauseEl.textContent='Resume'}else if(state==='paused'){state='running';statusEl.textContent='Game in progress.';pauseEl.textContent='Pause';schedule()}}
+function steer(name){if(state!=='running'||pending)return;const next=dirs[name];if(next[0]!==dir[0]&&next[1]!==dir[1])pending=next}
+startEl.addEventListener('click',start);pauseEl.addEventListener('click',pause);
+document.querySelectorAll('[data-dir]').forEach(b=>b.addEventListener('click',()=>steer(b.dataset.dir)));
+document.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;const key=e.key.length===1?e.key.toLowerCase():e.key;if(keys[key]&&state==='running'){e.preventDefault();steer(keys[key])}else if(key===' '&&!e.target.closest('button, a')){e.preventDefault();if(!e.repeat)(state==='running'||state==='paused')?pause():start()}});
+let swipe=null;board.addEventListener('pointerdown',e=>{swipe=[e.clientX,e.clientY];board.setPointerCapture(e.pointerId)});board.addEventListener('pointercancel',()=>{swipe=null});board.addEventListener('pointerup',e=>{if(!swipe)return;const dx=e.clientX-swipe[0],dy=e.clientY-swipe[1];swipe=null;if(Math.max(Math.abs(dx),Math.abs(dy))<14)return;steer(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up')});document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='running')pause()});reset();draw();
+</script></body></html>
