@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./signal.svg" alt="Pranit Kumar • Signal Lab 09" width="100%">
+  <img src="./signal.svg" alt="Pranit Kumar • Signal Lab 09, Matrix edition" width="100%">
 </p>
 
 # Signal Lab 09
@@ -17,3 +17,7 @@ I'm Pranit, an electronics student at GNDU. I like building things that have to 
 ## Beyond the bench
 
 As an **OpenAI Student Collective Campus Lead**, I help run hands-on workshops where students build their first games, websites, and study tools with AI. I'm also building **FixFolk**, a community for students who want to turn campus problems into projects.
+
+## Arcade
+
+**[Play Snake ↗](https://09pranit.github.io/09Pranit/)** · A retro side project with keyboard, swipe, and on-screen controls.
